@@ -135,7 +135,10 @@ public class AnaForm : XtraForm
     private DateOnly _arananGiris;
     private DateOnly _arananCikis;
 
-    public AnaForm(RezervasyonServisi servis)
+    public int AktifSayfaIndeksi { get; private set; }
+    public bool TemaDegisimIstegi { get; private set; }
+
+    public AnaForm(RezervasyonServisi servis, int baslangicSayfasi = 0)
     {
         _servis = servis;
         Text = "Otel Rezervasyon Otomasyonu";
@@ -213,7 +216,7 @@ public class AnaForm : XtraForm
         anaAlan.Controls.Add(_sayfalar);
 
         Controls.AddRange(new Control[] { anaAlan, yanMenu, ustBaslik });
-        SayfaSec(0);
+        SayfaSec(baslangicSayfasi);
 
         Load += (_, _) =>
         {
@@ -251,7 +254,7 @@ public class AnaForm : XtraForm
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         baslikMetni.Appearance.Font = new Font("Segoe UI", 14f, FontStyle.Bold);
-        baslikMetni.Appearance.ForeColor = Tema.AcikYazi;
+        baslikMetni.Appearance.ForeColor = Color.White;
         baslikMetni.Appearance.Options.UseFont = true;
         baslikMetni.Appearance.Options.UseForeColor = true;
 
@@ -263,7 +266,7 @@ public class AnaForm : XtraForm
             AutoSizeMode = LabelAutoSizeMode.Horizontal
         };
         altMetin.Appearance.Font = new Font("Segoe UI", 8.5f);
-        altMetin.Appearance.ForeColor = Tema.IkincilYazi;
+        altMetin.Appearance.ForeColor = Color.FromArgb(224, 242, 254);
         altMetin.Appearance.Options.UseFont = true;
         altMetin.Appearance.Options.UseForeColor = true;
 
@@ -291,8 +294,8 @@ public class AnaForm : XtraForm
             if (ClientRectangle.Width <= 0 || ClientRectangle.Height <= 0) return;
             using var firca = new LinearGradientBrush(ClientRectangle, Tema.BaslikSol, Tema.BaslikSag, 0f);
             e.Graphics.FillRectangle(firca, ClientRectangle);
-            using var cizgi = new LinearGradientBrush(new Rectangle(0, Height - 2, Width, 2), Tema.Turkuaz, Tema.YapayZeka, 0f);
-            e.Graphics.FillRectangle(cizgi, 0, Height - 2, Width, 2);
+            using var cizgi = new SolidBrush(Tema.KartKenarlik);
+            e.Graphics.FillRectangle(cizgi, 0, Height - 1, Width, 1);
         }
     }
 
@@ -327,9 +330,9 @@ public class AnaForm : XtraForm
         bilgiKutu.Height = 132;
         bilgiKutu.Padding = new Padding(12);
 
-        var bilgiBaslik = new LabelControl { Text = "★ Oda Tipleri & İndirimler", Dock = DockStyle.Top, Height = 22 };
+        var bilgiBaslik = new LabelControl { Text = "Oda Tipleri ve İndirimler", Dock = DockStyle.Top, Height = 22 };
         bilgiBaslik.Appearance.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-        bilgiBaslik.Appearance.ForeColor = Tema.KehribarAcik;
+        bilgiBaslik.Appearance.ForeColor = Color.FromArgb(253, 230, 138);
         bilgiBaslik.Appearance.Options.UseFont = true;
         bilgiBaslik.Appearance.Options.UseForeColor = true;
 
@@ -345,6 +348,21 @@ public class AnaForm : XtraForm
         bilgiDetay.Appearance.Options.UseForeColor = true;
         bilgiKutu.Controls.AddRange(new Control[] { bilgiDetay, bilgiBaslik });
 
+        var temaDugmesi = Tema.RenkliDugme(
+            Tema.KoyuMod ? "Açık Tema" : "Koyu Tema",
+            Tema.YanMenuVurgu,
+            Tema.TurkuazKoyu,
+            Tema.KoyuMod ? Tema.GunesIkonu : Tema.AyIkonu);
+        temaDugmesi.Dock = DockStyle.Bottom;
+        temaDugmesi.Height = 38;
+        temaDugmesi.Click += (_, _) =>
+        {
+            Tema.TemaUygula(!Tema.KoyuMod);
+            TemaDegisimIstegi = true;
+            Close();
+        };
+        var temaBosluk = new Panel { Dock = DockStyle.Bottom, Height = 10, BackColor = Tema.YanMenuArkaPlan };
+
         menu.Controls.AddRange(new Control[]
         {
             _navMisafirler,
@@ -359,6 +377,8 @@ public class AnaForm : XtraForm
             MenuBosluk(),
             _navPanel,
             bolum,
+            temaDugmesi,
+            temaBosluk,
             bilgiKutu
         });
         return menu;
@@ -492,7 +512,7 @@ public class AnaForm : XtraForm
             BackColor = Color.Transparent,
             WrapContents = false
         };
-        var indirimRozeti = Tema.Rozet("★ Uzun konaklamada otomatik indirim", Tema.KehribarArka, Tema.KehribarAcik);
+        var indirimRozeti = Tema.Rozet("Uzun konaklamada otomatik indirim", Tema.KehribarArka, Tema.KehribarAcik);
         _odaSayacRozeti.Margin = new Padding(0, 0, 8, 0);
         rozetSatir.Controls.AddRange(new Control[] { _odaSayacRozeti, indirimRozeti });
         odaUst.Controls.AddRange(new Control[] { rozetSatir, odaBaslik });
@@ -812,7 +832,7 @@ public class AnaForm : XtraForm
                      ("Transfer", 750m)
                  })
         {
-            var hBtn = Tema.RenkliDugme($"{ad} ({fiyat:N0})", Tema.MorArka, Tema.YapayZekaKoyu);
+            var hBtn = Tema.RenkliDugme($"{ad} ({fiyat:N0})", Tema.MaviKoyu, Tema.Mavi);
             hBtn.Height = 28;
             hBtn.Margin = new Padding(0, 0, 6, 0);
             hBtn.Click += (_, _) => EkstraHarcamaUygula(ad, fiyat);
@@ -968,6 +988,7 @@ public class AnaForm : XtraForm
     // ==================== İŞ AKIŞI VE VERİ YENİLEME ====================
     private void SayfaSec(int indeks)
     {
+        AktifSayfaIndeksi = indeks;
         _sayfalar.SelectedPage = indeks switch
         {
             0 => _panelSayfasi,
@@ -1092,7 +1113,7 @@ public class AnaForm : XtraForm
         {
             diyagram.DefaultPane.BackColor = Tema.KartArkaPlan;
             diyagram.DefaultPane.BorderVisible = false;
-            diyagram.AxisX.Label.TextColor = Tema.YanMenuYazi;
+            diyagram.AxisX.Label.TextColor = Tema.AcikYazi;
             diyagram.AxisX.Color = Tema.KartKenarlik;
             diyagram.AxisY.Label.TextColor = Tema.IkincilYazi;
             diyagram.AxisY.Color = Tema.KartKenarlik;
@@ -1630,9 +1651,9 @@ public class AnaForm : XtraForm
             {
                 var (arka, yazi, etiket) = e.DisplayText switch
                 {
-                    "Temizlikte" => (Tema.KehribarArka, Tema.KehribarAcik, "✦ Temizlikte"),
-                    "Bakımda" => (Tema.MercanArka, Tema.MercanAcik, "⚙ Bakımda"),
-                    _ => (Tema.ZumrutArka, Tema.ZumrutAcik, "● Müsait")
+                    "Temizlikte" => (Tema.KehribarArka, Tema.KehribarAcik, "Temizlikte"),
+                    "Bakımda" => (Tema.MercanArka, Tema.MercanAcik, "Bakımda"),
+                    _ => (Tema.ZumrutArka, Tema.ZumrutAcik, "Müsait")
                 };
                 Tema.RozetHucresiCiz(e, etiket, arka, yazi);
             }
@@ -1672,10 +1693,10 @@ public class AnaForm : XtraForm
             {
                 var (arka, yazi, etiket) = e.DisplayText switch
                 {
-                    "Giriş Yapıldı" => (Tema.ZumrutArka, Tema.ZumrutAcik, "● Giriş Yapıldı"),
-                    "Çıkış Yapıldı" => (Tema.MorArka, Tema.Mor, "✓ Çıkış Yapıldı"),
-                    "İptal" => (Tema.MercanArka, Tema.MercanAcik, "✕ İptal"),
-                    _ => (Tema.MaviArka, Tema.MaviAcik, "◆ Onaylı")
+                    "Giriş Yapıldı" => (Tema.ZumrutArka, Tema.ZumrutAcik, "Giriş Yapıldı"),
+                    "Çıkış Yapıldı" => (Tema.MorArka, Tema.Mor, "Çıkış Yapıldı"),
+                    "İptal" => (Tema.MercanArka, Tema.MercanAcik, "İptal"),
+                    _ => (Tema.MaviArka, Tema.MaviAcik, "Onaylı")
                 };
                 Tema.RozetHucresiCiz(e, etiket, arka, yazi);
             }

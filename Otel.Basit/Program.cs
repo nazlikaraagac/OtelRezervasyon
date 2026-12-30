@@ -1,5 +1,4 @@
 using System.IO;
-using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using Otel.Core;
 using Otel.Data;
@@ -14,11 +13,19 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.LoadApplicationSettings();
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
-        WindowsFormsSettings.SetAccentColor(Color.FromArgb(20, 184, 166));
-        UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.WXI.Darkness);
+        Tema.TemaUygula(koyuMod: false);
 
         var dosya = Path.Combine(AppContext.BaseDirectory, "otel.db");
         using var depo = new SqliteDeposu(dosya);
-        Application.Run(new AnaForm(new RezervasyonServisi(depo)));
+        var servis = new RezervasyonServisi(depo);
+
+        var aktifSayfa = 0;
+        while (true)
+        {
+            using var form = new AnaForm(servis, aktifSayfa);
+            Application.Run(form);
+            if (!form.TemaDegisimIstegi) break;
+            aktifSayfa = form.AktifSayfaIndeksi;
+        }
     }
 }

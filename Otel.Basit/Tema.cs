@@ -16,56 +16,71 @@ namespace Otel.Basit;
 
 internal static class Tema
 {
-    // Koyu Modern (Dark Mode) yüksek kontrastlı palet
-    public static readonly Color TuvalArkaPlan = Color.FromArgb(11, 17, 32);       // #0B1120
-    public static readonly Color YanMenuArkaPlan = Color.FromArgb(15, 23, 42);     // #0F172A
-    public static readonly Color YanMenuVurgu = Color.FromArgb(30, 41, 59);        // #1E293B
-    public static readonly Color YanMenuYazi = Color.FromArgb(203, 213, 225);      // #CBD5E1
+    public static bool KoyuMod { get; private set; }
 
-    public static readonly Color BaslikSol = Color.FromArgb(15, 23, 42);           // #0F172A
-    public static readonly Color BaslikSag = Color.FromArgb(17, 45, 78);           // #112D4E
-    public static readonly Color KartArkaPlan = Color.FromArgb(21, 30, 49);        // #151E31
-    public static readonly Color KartAltArka = Color.FromArgb(26, 36, 58);         // #1A243A
-    public static readonly Color KartKenarlik = Color.FromArgb(42, 56, 82);        // #2A3852
+    public static void TemaUygula(bool koyuMod)
+    {
+        KoyuMod = koyuMod;
+        WindowsFormsSettings.SetAccentColor(koyuMod
+            ? Color.FromArgb(45, 212, 191)
+            : Color.FromArgb(13, 148, 136));
+        UserLookAndFeel.Default.SetSkinStyle(koyuMod
+            ? SkinSvgPalette.WXI.Darkness
+            : SkinSvgPalette.WXI.Default);
+    }
 
-    public static readonly Color AcikYazi = Color.FromArgb(248, 250, 252);         // #F8FAFC
-    public static readonly Color IkincilYazi = Color.FromArgb(148, 163, 184);      // #94A3B8
-    public static readonly Color SolukYazi = Color.FromArgb(100, 116, 139);        // #64748B
+    // Zemin, yan menü ve kart renkleri (Açık / Koyu dinamik)
+    public static Color TuvalArkaPlan => KoyuMod ? Color.FromArgb(18, 22, 31) : Color.FromArgb(243, 246, 250);
+    public static Color YanMenuArkaPlan => KoyuMod ? Color.FromArgb(13, 17, 23) : Color.FromArgb(20, 39, 61);
+    public static Color YanMenuVurgu => KoyuMod ? Color.FromArgb(30, 41, 56) : Color.FromArgb(31, 58, 89);
+    public static Color YanMenuYazi => KoyuMod ? Color.FromArgb(203, 213, 225) : Color.FromArgb(219, 231, 245);
 
-    // Canlı vurgular
-    public static readonly Color Turkuaz = Color.FromArgb(20, 184, 166);           // #14B8A6
-    public static readonly Color TurkuazKoyu = Color.FromArgb(13, 148, 136);
-    public static readonly Color TurkuazArka = Color.FromArgb(19, 78, 74);
-    public static readonly Color TurkuazAcik = Color.FromArgb(94, 234, 212);
+    public static Color BaslikSol => KoyuMod ? Color.FromArgb(15, 41, 66) : Color.FromArgb(15, 118, 110);
+    public static Color BaslikSag => KoyuMod ? Color.FromArgb(19, 78, 74) : Color.FromArgb(29, 78, 216);
 
-    public static readonly Color Mavi = Color.FromArgb(56, 189, 248);              // #38BDF8
-    public static readonly Color MaviKoyu = Color.FromArgb(2, 132, 199);
-    public static readonly Color MaviArka = Color.FromArgb(12, 74, 110);
-    public static readonly Color MaviAcik = Color.FromArgb(125, 211, 252);
+    public static Color KartArkaPlan => KoyuMod ? Color.FromArgb(27, 34, 48) : Color.White;
+    public static Color KartAltArka => KoyuMod ? Color.FromArgb(33, 42, 59) : Color.FromArgb(248, 250, 252);
+    public static Color KartKenarlik => KoyuMod ? Color.FromArgb(48, 60, 82) : Color.FromArgb(220, 227, 236);
 
-    public static readonly Color YapayZeka = Color.FromArgb(129, 140, 248);        // #818CF8
-    public static readonly Color YapayZekaButon = Color.FromArgb(99, 102, 241);
-    public static readonly Color YapayZekaKoyu = Color.FromArgb(79, 70, 229);
-    public static readonly Color YapayZekaArka = Color.FromArgb(30, 27, 75);
-    public static readonly Color YapayZekaAcik = Color.FromArgb(199, 210, 254);
+    public static Color AcikYazi => KoyuMod ? Color.FromArgb(241, 245, 249) : Color.FromArgb(15, 23, 42);
+    public static Color IkincilYazi => KoyuMod ? Color.FromArgb(148, 163, 184) : Color.FromArgb(71, 85, 105);
+    public static Color SolukYazi => KoyuMod ? Color.FromArgb(100, 116, 139) : Color.FromArgb(148, 163, 184);
 
-    public static readonly Color Zumrut = Color.FromArgb(16, 185, 129);            // #10B981
-    public static readonly Color ZumrutKoyu = Color.FromArgb(5, 150, 105);
-    public static readonly Color ZumrutArka = Color.FromArgb(6, 78, 59);
-    public static readonly Color ZumrutAcik = Color.FromArgb(110, 231, 183);
+    // Canlı vurgu renkleri (Açık ve Koyu modda yüksek kontrast)
+    public static Color Turkuaz => KoyuMod ? Color.FromArgb(45, 212, 191) : Color.FromArgb(13, 148, 136);
+    public static Color TurkuazKoyu => Color.FromArgb(15, 118, 110);
+    public static Color TurkuazArka => KoyuMod ? Color.FromArgb(19, 78, 74) : Color.FromArgb(204, 251, 241);
+    public static Color TurkuazAcik => KoyuMod ? Color.FromArgb(153, 246, 228) : Color.FromArgb(15, 118, 110);
 
-    public static readonly Color Kehribar = Color.FromArgb(245, 158, 11);          // #F59E0B
-    public static readonly Color KehribarKoyu = Color.FromArgb(217, 119, 6);
-    public static readonly Color KehribarArka = Color.FromArgb(120, 53, 15);
-    public static readonly Color KehribarAcik = Color.FromArgb(253, 230, 138);
+    public static Color Mavi => KoyuMod ? Color.FromArgb(56, 189, 248) : Color.FromArgb(37, 99, 235);
+    public static Color MaviKoyu => Color.FromArgb(29, 78, 216);
+    public static Color MaviArka => KoyuMod ? Color.FromArgb(12, 74, 110) : Color.FromArgb(219, 234, 254);
+    public static Color MaviAcik => KoyuMod ? Color.FromArgb(186, 230, 253) : Color.FromArgb(30, 64, 175);
 
-    public static readonly Color Mercan = Color.FromArgb(244, 63, 94);             // #F43F5E
-    public static readonly Color MercanKoyu = Color.FromArgb(225, 29, 72);
-    public static readonly Color MercanArka = Color.FromArgb(136, 19, 55);
-    public static readonly Color MercanAcik = Color.FromArgb(253, 164, 175);
+    // Asistan için sıcak turuncu/mercan tonu (AI moru yerine sıcak ve canlı)
+    public static Color YapayZeka => KoyuMod ? Color.FromArgb(251, 146, 60) : Color.FromArgb(234, 88, 12);
+    public static Color YapayZekaButon => Color.FromArgb(234, 88, 12);
+    public static Color YapayZekaKoyu => Color.FromArgb(194, 65, 12);
+    public static Color YapayZekaArka => KoyuMod ? Color.FromArgb(67, 30, 14) : Color.FromArgb(255, 237, 213);
+    public static Color YapayZekaAcik => KoyuMod ? Color.FromArgb(254, 215, 170) : Color.FromArgb(154, 52, 18);
 
-    public static readonly Color Mor = Color.FromArgb(192, 132, 252);              // #C084FC
-    public static readonly Color MorArka = Color.FromArgb(88, 28, 135);
+    public static Color Zumrut => KoyuMod ? Color.FromArgb(52, 211, 153) : Color.FromArgb(5, 150, 105);
+    public static Color ZumrutKoyu => Color.FromArgb(4, 120, 87);
+    public static Color ZumrutArka => KoyuMod ? Color.FromArgb(6, 78, 59) : Color.FromArgb(209, 250, 229);
+    public static Color ZumrutAcik => KoyuMod ? Color.FromArgb(167, 243, 208) : Color.FromArgb(6, 95, 70);
+
+    public static Color Kehribar => KoyuMod ? Color.FromArgb(251, 191, 36) : Color.FromArgb(217, 119, 6);
+    public static Color KehribarKoyu => Color.FromArgb(180, 83, 9);
+    public static Color KehribarArka => KoyuMod ? Color.FromArgb(100, 48, 12) : Color.FromArgb(254, 243, 199);
+    public static Color KehribarAcik => KoyuMod ? Color.FromArgb(253, 230, 138) : Color.FromArgb(146, 64, 14);
+
+    public static Color Mercan => KoyuMod ? Color.FromArgb(251, 113, 133) : Color.FromArgb(225, 29, 72);
+    public static Color MercanKoyu => Color.FromArgb(190, 18, 60);
+    public static Color MercanArka => KoyuMod ? Color.FromArgb(110, 20, 45) : Color.FromArgb(255, 228, 230);
+    public static Color MercanAcik => KoyuMod ? Color.FromArgb(254, 205, 211) : Color.FromArgb(159, 18, 57);
+
+    public static Color Mor => KoyuMod ? Color.FromArgb(192, 132, 252) : Color.FromArgb(126, 34, 206);
+    public static Color MorArka => KoyuMod ? Color.FromArgb(76, 29, 115) : Color.FromArgb(243, 232, 255);
 
     // Vektör SVG İkonlar
     public static readonly SvgImage OtelIkonu = SvgYukle(
@@ -101,13 +116,19 @@ internal static class Tema
     public static readonly SvgImage FaturaIkonu = SvgYukle(
         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#FFFFFF" d="M5 3h14a1 1 0 0 1 1 1v17l-3-2-2 2-3-2-3 2-2-2-3 2V4a1 1 0 0 1 1-1Zm3 5v2h8V8H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg>""");
 
+    public static readonly SvgImage AyIkonu = SvgYukle(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#FFFFFF" d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1Z"/></svg>""");
+
+    public static readonly SvgImage GunesIkonu = SvgYukle(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#FFFFFF" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2ZM4.93 6.34l1.41-1.41 2.12 2.12-1.41 1.41-2.12-2.12Zm10.61 10.61 1.41-1.41 2.12 2.12-1.41 1.41-2.12-2.12Zm2.12-12.02 1.41 1.41-2.12 2.12-1.41-1.41 2.12-2.12ZM7.05 15.54l1.41 1.41-2.12 2.12-1.41-1.41 2.12-2.12Z"/></svg>""");
+
     public static SvgImage SvgYukle(string svgXml)
     {
         using var akis = new MemoryStream(Encoding.UTF8.GetBytes(svgXml));
         return SvgImage.FromStream(akis);
     }
 
-    public static PanelControl KartOlustur(Color vurguRengi, Color? arkaPlan = null, int ustVurguKalinligi = 3)
+    public static PanelControl KartOlustur(Color vurguRengi, Color? arkaPlan = null, int solVurguKalinligi = 0)
     {
         var kart = new PanelControl
         {
@@ -120,15 +141,15 @@ internal static class Tema
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var alan = new Rectangle(0, 0, kart.Width - 1, kart.Height - 1);
-            using var yol = YuvarlakYol(alan, 12);
+            using var yol = YuvarlakYol(alan, 8);
             using var firca = new SolidBrush(kart.Appearance.BackColor);
             e.Graphics.FillPath(firca, yol);
 
-            if (ustVurguKalinligi > 0)
+            if (solVurguKalinligi > 0)
             {
                 e.Graphics.SetClip(yol);
                 using var vurgu = new SolidBrush(vurguRengi);
-                e.Graphics.FillRectangle(vurgu, 0, 0, kart.Width, ustVurguKalinligi);
+                e.Graphics.FillRectangle(vurgu, 0, 12, 4, Math.Max(0, kart.Height - 24));
                 e.Graphics.ResetClip();
             }
 
@@ -144,7 +165,7 @@ internal static class Tema
         var kart = KartOlustur(vurgu, KartArkaPlan, 4);
         kart.Dock = DockStyle.Fill;
         kart.Margin = new Padding(0, 0, 12, 0);
-        kart.Padding = new Padding(16, 14, 16, 12);
+        kart.Padding = new Padding(18, 14, 16, 12);
 
         var baslikLbl = new LabelControl
         {
@@ -163,7 +184,7 @@ internal static class Tema
             Dock = DockStyle.Top,
             Height = 36
         };
-        degerLbl.Appearance.Font = new Font("Segoe UI", 19f, FontStyle.Bold);
+        degerLbl.Appearance.Font = new Font("Segoe UI", 18.5f, FontStyle.Bold);
         degerLbl.Appearance.ForeColor = vurgu;
         degerLbl.Appearance.Options.UseFont = true;
         degerLbl.Appearance.Options.UseForeColor = true;
@@ -200,7 +221,7 @@ internal static class Tema
 
         dugme.Appearance.BackColor = arka;
         dugme.Appearance.ForeColor = Color.White;
-        dugme.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        dugme.Appearance.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
         dugme.Appearance.Options.UseBackColor = true;
         dugme.Appearance.Options.UseForeColor = true;
         dugme.Appearance.Options.UseFont = true;
@@ -218,7 +239,7 @@ internal static class Tema
         if (ikon is not null)
         {
             dugme.ImageOptions.SvgImage = ikon;
-            dugme.ImageOptions.SvgImageSize = new Size(16, 16);
+            dugme.ImageOptions.SvgImageSize = new Size(15, 15);
             dugme.ImageOptions.ImageToTextIndent = 8;
         }
 
@@ -231,7 +252,7 @@ internal static class Tema
         {
             Text = $"  {metin}  ",
             AutoSizeMode = LabelAutoSizeMode.Horizontal,
-            Height = 26,
+            Height = 25,
             Padding = new Padding(4, 3, 4, 3)
         };
         etiket.Appearance.BackColor = arka;
@@ -253,13 +274,13 @@ internal static class Tema
         using var yaziFirca = new SolidBrush(yazi);
         using var font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         var boyut = g.MeasureString(metin, font);
-        var pillW = Math.Min(e.Bounds.Width - 10, (int)Math.Ceiling(boyut.Width) + 20);
-        var pillH = Math.Min(e.Bounds.Height - 10, 24);
+        var pillW = Math.Min(e.Bounds.Width - 10, (int)Math.Ceiling(boyut.Width) + 18);
+        var pillH = Math.Min(e.Bounds.Height - 10, 23);
         var x = e.Bounds.X + 8;
         var y = e.Bounds.Y + (e.Bounds.Height - pillH) / 2;
         var dikdortgen = new Rectangle(x, y, pillW, pillH);
 
-        using var yol = YuvarlakYol(dikdortgen, pillH / 2);
+        using var yol = YuvarlakYol(dikdortgen, 5);
         using var dolgu = new SolidBrush(arka);
         g.FillPath(dolgu, yol);
 
@@ -274,8 +295,8 @@ internal static class Tema
         var gorunum = new GridView(tablo)
         {
             FocusRectStyle = DrawFocusRectStyle.RowFullFocus,
-            RowHeight = 40,
-            ColumnPanelRowHeight = 36
+            RowHeight = 38,
+            ColumnPanelRowHeight = 34
         };
         gorunum.OptionsBehavior.Editable = false;
         gorunum.OptionsBehavior.ReadOnly = true;
@@ -305,22 +326,22 @@ internal static class Tema
         gorunum.Appearance.HorzLine.BackColor = KartKenarlik;
         gorunum.Appearance.HorzLine.Options.UseBackColor = true;
 
-        gorunum.Appearance.HeaderPanel.BackColor = YanMenuVurgu;
+        gorunum.Appearance.HeaderPanel.BackColor = KoyuMod ? YanMenuVurgu : Color.FromArgb(241, 245, 249);
         gorunum.Appearance.HeaderPanel.ForeColor = IkincilYazi;
-        gorunum.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+        gorunum.Appearance.HeaderPanel.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         gorunum.Appearance.HeaderPanel.Options.UseBackColor = true;
         gorunum.Appearance.HeaderPanel.Options.UseForeColor = true;
         gorunum.Appearance.HeaderPanel.Options.UseFont = true;
 
         gorunum.Appearance.FocusedRow.BackColor = TurkuazArka;
-        gorunum.Appearance.FocusedRow.ForeColor = AcikYazi;
+        gorunum.Appearance.FocusedRow.ForeColor = KoyuMod ? Color.White : TurkuazKoyu;
         gorunum.Appearance.FocusedRow.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         gorunum.Appearance.FocusedRow.Options.UseBackColor = true;
         gorunum.Appearance.FocusedRow.Options.UseForeColor = true;
         gorunum.Appearance.FocusedRow.Options.UseFont = true;
 
         gorunum.Appearance.HideSelectionRow.BackColor = TurkuazArka;
-        gorunum.Appearance.HideSelectionRow.ForeColor = AcikYazi;
+        gorunum.Appearance.HideSelectionRow.ForeColor = KoyuMod ? Color.White : TurkuazKoyu;
         gorunum.Appearance.HideSelectionRow.Options.UseBackColor = true;
         gorunum.Appearance.HideSelectionRow.Options.UseForeColor = true;
 
@@ -343,16 +364,16 @@ internal static class Tema
         };
         grafik.Legend.BackColor = KartArkaPlan;
         grafik.Legend.Border.Visibility = DefaultBoolean.False;
-        grafik.Legend.TextColor = YanMenuYazi;
+        grafik.Legend.TextColor = IkincilYazi;
         grafik.Legend.Font = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         return grafik;
     }
 
     public static (Color Arka, Color Yazi, string Etiket) OdaTipiStili(string tip) => tip switch
     {
-        "Suit" => (KehribarArka, KehribarAcik, "★ Suit"),
-        "Deluxe" => (MorArka, Mor, "◆ Deluxe"),
-        "Aile" => (TurkuazArka, TurkuazAcik, "● Aile"),
+        "Suit" => (KehribarArka, KehribarAcik, "Suit"),
+        "Deluxe" => (MorArka, Mor, "Deluxe"),
+        "Aile" => (TurkuazArka, TurkuazAcik, "Aile"),
         _ => (MaviArka, MaviAcik, "Standart")
     };
 
