@@ -18,6 +18,8 @@ public class AnaForm : Form
     private readonly ComboBox _odeme = new() { Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly DataGridView _odaTablosu = TabloOlustur();
     private readonly DataGridView _rezTablosu = TabloOlustur();
+    private readonly TextBox _cumle = new() { Width = 520, PlaceholderText = "Örn: yarından itibaren 3 gece, 2 kişi, geceliği 2000 TL altı" };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     // Listedeki odalar hangi tarihler için arandıysa rezervasyon da o tarihlere yapılır.
     private DateOnly _arananGiris;
@@ -43,7 +45,10 @@ public class AnaForm : Form
 
         var aramaCubugu = Cubuk(DockStyle.Top,
             Etiket("Giriş"), _giris, Etiket("Çıkış"), _cikis, Etiket("Kişi"), _kisi,
-            Dugme("Oda ara", OdaAra));
+            Dugme("Oda ara", () => OdaAra()));
+        var sorDugmesi = new Button { Text = "Asistana sor", AutoSize = true };
+        sorDugmesi.Click += async (_, _) => await AsistanaSor(sorDugmesi);
+        var asistanCubugu = Cubuk(DockStyle.Top, Etiket("Asistan"), _cumle, sorDugmesi);
         var kayitCubugu = Cubuk(DockStyle.Bottom,
             Etiket("Ad soyad"), _adSoyad, Etiket("E-posta"), _eposta, Etiket("Ödeme"), _odeme,
             Dugme("Rezerve et", RezerveEt));
@@ -54,14 +59,45 @@ public class AnaForm : Form
         var rezSekmesi = new TabPage("Rezervasyonlar");
         sekmeler.TabPages.AddRange(new[] { aramaSekmesi, rezSekmesi });
         // Fill olan kontrol önce eklenmeli.
-        aramaSekmesi.Controls.AddRange(new Control[] { _odaTablosu, aramaCubugu, kayitCubugu });
+        aramaSekmesi.Controls.AddRange(new Control[] { _odaTablosu, aramaCubugu, asistanCubugu, kayitCubugu });
         rezSekmesi.Controls.AddRange(new Control[] { _rezTablosu, iptalCubugu });
         Controls.Add(sekmeler);
 
         Load += (_, _) => { OdaAra(); RezervasyonlariYenile(); };
     }
 
-    private void OdaAra()
+    private async Task AsistanaSor(Button dugme)
+    {
+        dugme.Enabled = false;
+        try
+        {
+            // Anahtar koda yazılmaz; Windows ortam değişkeninden okunur.
+            var anahtar = Environment.GetEnvironmentVariable("GEMINI_API_KEY")
+                          ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY", EnvironmentVariableTarget.User);
+            if (string.IsNullOrWhiteSpace(anahtar))
+                throw new InvalidOperationException("GEMINI_API_KEY ortam değişkeni bulunamadı.");
+
+            var olcut = await new GeminiAsistani(_http, anahtar.Trim())
+                .CozumleAsync(_cumle.Text, DateOnly.FromDateTime(DateTime.Today));
+
+            _giris.Value = olcut.Giris.ToDateTime(TimeOnly.MinValue);
+            _cikis.Value = olcut.Cikis.ToDateTime(TimeOnly.MinValue);
+            _kisi.Value = olcut.KisiSayisi;
+            OdaAra(olcut.EnFazlaGecelik);
+            if (_odaTablosu.RowCount == 0)
+                MessageBox.Show(this, "Bu ölçütlere uygun boş oda yok.", "Asistan");
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            MessageBox.Show(this, ex.Message, "Uyarı");
+        }
+        finally
+        {
+            dugme.Enabled = true;
+        }
+    }
+
+    private void OdaAra(decimal? enFazlaGecelik = null)
     {
         var giris = DateOnly.FromDateTime(_giris.Value);
         var cikis = DateOnly.FromDateTime(_cikis.Value);
@@ -70,6 +106,7 @@ public class AnaForm : Form
 
         var gece = cikis.DayNumber - giris.DayNumber;
         _odaTablosu.DataSource = _servis.MusaitOdalar(giris, cikis, (int)_kisi.Value)
+            .Where(o => enFazlaGecelik is null || o.GecelikFiyat <= enFazlaGecelik)
             .Select(o => new OdaSatiri(o.Numara, o is SuitOda ? "Suit" : "Standart", o.Kapasite,
                                        o.GecelikFiyat, o.UcretHesapla(gece), o))
             .ToList();

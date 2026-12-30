@@ -13,4 +13,5 @@ Nesne tabanlı programlama dersi dönem sonu projesi (C#, .NET 10).
 `Basit.sln` dosyasını Visual Studio'da açın, `Otel.Basit` başlangıç projesiyken F5'e basın.
 
 ## Durum
-Yapay zeka asistanı henüz eklenmedi.
+Asistan, "Oda ara" sekmesindeki cümleyi Gemini API ile arama ölçütlerine çevirir. Rezervasyonu kullanıcı onaylar.
+`GEMINI_API_KEY` ortam değişkeni gerekir.
