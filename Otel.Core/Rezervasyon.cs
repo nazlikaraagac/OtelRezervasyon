@@ -99,6 +99,16 @@ public class Rezervasyon
         return ekstra;
     }
 
+    public void EkstraSil(EkstraHarcama ekstra)
+    {
+        if (IptalEdildi || Durum == RezervasyonDurumu.IptalEdildi)
+            throw new InvalidOperationException("İptal edilen rezervasyondan ekstra silinemez.");
+        if (Durum == RezervasyonDurumu.CikisYapildi)
+            throw new InvalidOperationException("Çıkışı yapılmış rezervasyondan ekstra silinemez.");
+        if (!Ekstralar.Remove(ekstra))
+            throw new InvalidOperationException("Ekstra harcama bu rezervasyonda bulunamadı.");
+    }
+
     public void IptalEt()
     {
         if (Durum == RezervasyonDurumu.CikisYapildi)

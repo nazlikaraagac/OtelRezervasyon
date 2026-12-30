@@ -120,6 +120,29 @@ public class RezervasyonTestleri
     }
 
     [Fact]
+    public void MisafirVeOdaSilme_AktifRezervasyonVarkenEngellenirSonraCalisir()
+    {
+        var servis = Servis();
+        var misafir = servis.MisafirEkle("Ayşe Demir", "ayse@example.com", "05550001122");
+        var oda = servis.Odalar[0];
+        var rez = servis.RezervasyonYap(oda, misafir, Giris, Cikis, new NakitOdeme());
+
+        Assert.Throws<InvalidOperationException>(() => servis.MisafirSil(misafir));
+        Assert.Throws<InvalidOperationException>(() => servis.OdaSil(oda));
+
+        var ekstra = servis.EkstraHarcamaEkle(rez, "Minibar", 250m);
+        servis.EkstraHarcamaSil(rez, ekstra);
+        Assert.Equal(0m, rez.EkstraToplam);
+
+        servis.IptalEt(rez);
+        servis.MisafirSil(misafir);
+        Assert.DoesNotContain(misafir, servis.Misafirler);
+
+        servis.OdaSil(oda);
+        Assert.DoesNotContain(oda, servis.Odalar);
+    }
+
+    [Fact]
     public void CakisanRezervasyon_Reddedilir()
     {
         var servis = Servis();

@@ -7,7 +7,9 @@ public interface IOtelDeposu
     IReadOnlyList<Misafir> Misafirler();
     IReadOnlyList<Rezervasyon> Rezervasyonlar();
     void OdaEkle(Oda oda);
+    void OdaSil(Oda oda);
     void MisafirEkle(Misafir misafir);
+    void MisafirSil(Misafir misafir);
     void Ekle(Rezervasyon rezervasyon);
     void Kaydet();
 }
@@ -25,7 +27,17 @@ public class BellekDeposu : IOtelDeposu
     public IReadOnlyList<Misafir> Misafirler() => _misafirler;
     public IReadOnlyList<Rezervasyon> Rezervasyonlar() => _rezervasyonlar;
     public void OdaEkle(Oda oda) => _odalar.Add(oda);
+    public void OdaSil(Oda oda)
+    {
+        _rezervasyonlar.RemoveAll(r => r.Oda == oda);
+        _odalar.Remove(oda);
+    }
     public void MisafirEkle(Misafir misafir) => _misafirler.Add(misafir);
+    public void MisafirSil(Misafir misafir)
+    {
+        _rezervasyonlar.RemoveAll(r => ReferenceEquals(r.Misafir, misafir) || (misafir.Id > 0 && r.Misafir.Id == misafir.Id));
+        _misafirler.Remove(misafir);
+    }
     public void Ekle(Rezervasyon rezervasyon)
     {
         if (!_misafirler.Contains(rezervasyon.Misafir))

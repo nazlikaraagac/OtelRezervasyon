@@ -93,6 +93,12 @@ public class RezervasyonServisi
         return ekstra;
     }
 
+    public void EkstraHarcamaSil(Rezervasyon rezervasyon, EkstraHarcama ekstra)
+    {
+        rezervasyon.EkstraSil(ekstra);
+        _depo.Kaydet();
+    }
+
     public Misafir MisafirEkle(string adSoyad, string eposta, string telefon, string tcKimlik = "", string notlar = "")
     {
         var misafir = new Misafir(adSoyad, eposta, telefon, tcKimlik, notlar);
@@ -104,6 +110,20 @@ public class RezervasyonServisi
     public void MisafirGuncelle(Misafir misafir, string adSoyad, string eposta, string telefon, string tcKimlik, string notlar)
     {
         misafir.Guncelle(adSoyad, eposta, telefon, tcKimlik, notlar);
+        _depo.Kaydet();
+    }
+
+    public void MisafirSil(Misafir misafir)
+    {
+        var aktifRezVar = _depo.Rezervasyonlar().Any(r =>
+            (ReferenceEquals(r.Misafir, misafir) || (misafir.Id > 0 && r.Misafir.Id == misafir.Id)) &&
+            !r.IptalEdildi &&
+            r.Durum is RezervasyonDurumu.Onayli or RezervasyonDurumu.GirisYapildi);
+
+        if (aktifRezVar)
+            throw new InvalidOperationException("Aktif rezervasyonu bulunan misafir silinemez. Önce rezervasyonu iptal edin veya check-out yapın.");
+
+        _depo.MisafirSil(misafir);
         _depo.Kaydet();
     }
 
@@ -141,6 +161,20 @@ public class RezervasyonServisi
     public void OdaDurumuDegistir(Oda oda, OdaDurumu durum)
     {
         oda.DurumDegistir(durum);
+        _depo.Kaydet();
+    }
+
+    public void OdaSil(Oda oda)
+    {
+        var aktifRezVar = _depo.Rezervasyonlar().Any(r =>
+            r.Oda.Numara == oda.Numara &&
+            !r.IptalEdildi &&
+            r.Durum is RezervasyonDurumu.Onayli or RezervasyonDurumu.GirisYapildi);
+
+        if (aktifRezVar)
+            throw new InvalidOperationException("Aktif rezervasyonu bulunan oda silinemez.");
+
+        _depo.OdaSil(oda);
         _depo.Kaydet();
     }
 

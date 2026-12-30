@@ -20,6 +20,7 @@ public record OdaSatiri(int OdaNo, string Tip, int Kat, int Kapasite, string Oze
 public record OdaYonetimSatiri(int OdaNo, string Tip, int Kat, int Kapasite, string Ozellikler, decimal GecelikFiyat, string Durum, string BugunDurum, Oda Kaynak);
 public record RezervasyonSatiri(int OdaNo, string Tip, string Misafir, DateTime Giris, DateTime Cikis, int Gece, decimal Konaklama, decimal Ekstra, decimal Tutar, string Durum, Rezervasyon Kaynak);
 public record MisafirSatiri(string AdSoyad, string Eposta, string Telefon, string TcKimlik, int KonaklamaSayisi, decimal ToplamHarcama, string Notlar, Misafir Kaynak);
+public record EkstraSatiri(string Aciklama, decimal Tutar, DateTime Tarih, EkstraHarcama Kaynak);
 
 public class AnaForm : XtraForm
 {
@@ -84,6 +85,8 @@ public class AnaForm : XtraForm
     private readonly GridView _misafirView;
     private readonly GridControl _misafirGecmisTablosu;
     private readonly GridView _misafirGecmisView;
+    private readonly GridControl _ekstraTablosu;
+    private readonly GridView _ekstraView;
 
     // Dashboard KPI & Grafikler
     private LabelControl _kpiDolulukDeger = null!;
@@ -157,6 +160,7 @@ public class AnaForm : XtraForm
         (_misafirTablosu, _misafirView) = MisafirTablosuOlustur();
         _misafirView.FocusedRowChanged += (_, _) => SeciliMisafiriYukle();
         (_misafirGecmisTablosu, _misafirGecmisView) = RezervasyonTablosuOlustur();
+        (_ekstraTablosu, _ekstraView) = EkstraTablosuOlustur();
 
         _giris.DateTime = DateTime.Today.AddDays(1);
         _cikis.DateTime = DateTime.Today.AddDays(3);
@@ -499,27 +503,36 @@ public class AnaForm : XtraForm
 
         var kayitKart = Tema.KartOlustur(Tema.Zumrut);
         kayitKart.Dock = DockStyle.Bottom;
-        kayitKart.Height = 108;
-        kayitKart.Padding = new Padding(16, 14, 16, 12);
+        kayitKart.Height = 112;
+        kayitKart.Padding = new Padding(16, 12, 16, 12);
 
-        var kayitUst = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = Color.Transparent };
-        var kayitBaslik = new LabelControl { Text = "Rezervasyon Bilgileri (kayıtlı misafir seçebilir veya yeni girebilirsiniz)", Dock = DockStyle.Left, AutoSizeMode = LabelAutoSizeMode.Horizontal };
+        var kayitUst = new Panel { Dock = DockStyle.Top, Height = 32, BackColor = Color.Transparent };
+        var kayitSol = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            BackColor = Color.Transparent,
+            WrapContents = false
+        };
+        var kayitBaslik = new LabelControl { Text = "Rezervasyon Bilgileri", Margin = new Padding(0, 5, 14, 0) };
         kayitBaslik.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         kayitBaslik.Appearance.ForeColor = Tema.ZumrutAcik;
         kayitBaslik.Appearance.Options.UseFont = true;
         kayitBaslik.Appearance.Options.UseForeColor = true;
+        kayitSol.Controls.AddRange(new Control[] { kayitBaslik, Etiket("Kayıtlı Misafir"), _kayitliMisafir });
         _seciliOdaRozeti.Dock = DockStyle.Right;
-        kayitUst.Controls.AddRange(new Control[] { _seciliOdaRozeti, kayitBaslik });
+        kayitUst.Controls.AddRange(new Control[] { _seciliOdaRozeti, kayitSol });
 
-        var rezDugmesi = Dugme("Rezerve Et", Tema.ZumrutKoyu, Tema.Zumrut, Tema.OnayIkonu, RezerveEt, 125);
+        var rezDugmesi = Dugme("Rezerve Et", Tema.ZumrutKoyu, Tema.Zumrut, Tema.OnayIkonu, RezerveEt, 130);
+        rezDugmesi.Dock = DockStyle.Right;
+        var kayitAlt = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Padding = new Padding(0, 4, 0, 0) };
         var kayitSatir = YataySatir(
-            Etiket("Kayıtlı"), _kayitliMisafir,
             Etiket("Ad Soyad"), _adSoyad,
             Etiket("E-posta"), _eposta,
             Etiket("Tel"), _telefon,
-            Etiket("Ödeme"), _odeme,
-            rezDugmesi);
-        kayitKart.Controls.AddRange(new Control[] { kayitSatir, kayitUst });
+            Etiket("Ödeme"), _odeme);
+        kayitAlt.Controls.AddRange(new Control[] { kayitSatir, rezDugmesi });
+        kayitKart.Controls.AddRange(new Control[] { kayitAlt, kayitUst });
 
         kok.Controls.AddRange(new Control[]
         {
@@ -561,12 +574,14 @@ public class AnaForm : XtraForm
             WrapContents = false,
             Padding = new Padding(0, 2, 0, 0)
         };
-        var btnMusait = Dugme("Müsait Yap", Tema.ZumrutKoyu, Tema.Zumrut, Tema.OnayIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Musait), 122);
-        var btnTemizlik = Dugme("Temizlikte", Tema.KehribarKoyu, Tema.Kehribar, Tema.YildizIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Temizlikte), 122);
-        var btnBakim = Dugme("Bakımda", Tema.MercanKoyu, Tema.Mercan, Tema.IptalIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Bakimda), 112);
+        var btnMusait = Dugme("Müsait Yap", Tema.ZumrutKoyu, Tema.Zumrut, Tema.OnayIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Musait), 118);
+        var btnTemizlik = Dugme("Temizlikte", Tema.KehribarKoyu, Tema.Kehribar, Tema.YildizIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Temizlikte), 116);
+        var btnBakim = Dugme("Bakımda", Tema.MaviKoyu, Tema.Mavi, Tema.OdaYonetimIkonu, () => SeciliOdaDurumuDegistir(OdaDurumu.Bakimda), 108);
+        var btnOdaSil = Dugme("Odayı Sil", Tema.MercanKoyu, Tema.Mercan, Tema.IptalIkonu, SeciliOdayiSil, 108);
         btnMusait.Margin = new Padding(0, 0, 8, 0);
         btnTemizlik.Margin = new Padding(0, 0, 8, 0);
-        sag.Controls.AddRange(new Control[] { btnMusait, btnTemizlik, btnBakim });
+        btnBakim.Margin = new Padding(0, 0, 8, 0);
+        sag.Controls.AddRange(new Control[] { btnMusait, btnTemizlik, btnBakim, btnOdaSil });
         ustKart.Controls.AddRange(new Control[] { sag, sol });
 
         var tabloKart = Tema.KartOlustur(Tema.Mavi, Tema.KartArkaPlan, 0);
@@ -756,14 +771,26 @@ public class AnaForm : XtraForm
         tabloKart.Padding = new Padding(16);
         tabloKart.Controls.Add(_rezTablosu);
 
-        // Alt Ekstra Harcamalar Kartı
+        // Alt Ekstra Harcamalar Alanı (Sol: Ekleme, Sağ: Seçili Rezervasyon Ekstra Listesi & Silme)
+        var ekstraAltGrid = new TableLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 164,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Tema.TuvalArkaPlan
+        };
+        ekstraAltGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58f));
+        ekstraAltGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42f));
+        ekstraAltGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
         var ekstraKart = Tema.KartOlustur(Tema.Mor);
-        ekstraKart.Dock = DockStyle.Bottom;
-        ekstraKart.Height = 132;
-        ekstraKart.Padding = new Padding(16, 12, 16, 10);
+        ekstraKart.Dock = DockStyle.Fill;
+        ekstraKart.Margin = new Padding(0, 0, 12, 0);
+        ekstraKart.Padding = new Padding(14, 12, 14, 10);
 
         var ekstraUst = new Panel { Dock = DockStyle.Top, Height = 26, BackColor = Color.Transparent };
-        var ekstraBaslik = KartBasligi("Ekstra Harcama Ekle (Oda Servisi, Kahvaltı, Spa, Minibar)", Tema.Mor);
+        var ekstraBaslik = KartBasligi("Ekstra Harcama Ekle", Tema.Mor);
         ekstraBaslik.Dock = DockStyle.Left;
         _seciliRezEkstraOzet.Dock = DockStyle.Right;
         ekstraUst.Controls.AddRange(new Control[] { _seciliRezEkstraOzet, ekstraBaslik });
@@ -771,36 +798,53 @@ public class AnaForm : XtraForm
         var hizliSatir = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 36,
+            Height = 40,
             BackColor = Color.Transparent,
             WrapContents = false,
-            Padding = new Padding(0, 4, 0, 0)
+            Padding = new Padding(0, 6, 0, 0)
         };
-        hizliSatir.Controls.Add(Etiket("Hızlı Ekle:"));
         foreach (var (ad, fiyat) in new[]
                  {
                      ("Kahvaltı", 350m),
                      ("Oda Servisi", 500m),
-                     ("Spa & Hamam", 900m),
+                     ("Spa", 900m),
                      ("Minibar", 250m),
-                     ("Havaalanı Transfer", 750m)
+                     ("Transfer", 750m)
                  })
         {
-            var hBtn = Tema.RenkliDugme($"{ad} ({fiyat:N0} TL)", Tema.MorArka, Tema.YapayZekaKoyu);
+            var hBtn = Tema.RenkliDugme($"{ad} ({fiyat:N0})", Tema.MorArka, Tema.YapayZekaKoyu);
             hBtn.Height = 28;
-            hBtn.Margin = new Padding(0, 0, 8, 0);
+            hBtn.Margin = new Padding(0, 0, 6, 0);
             hBtn.Click += (_, _) => EkstraHarcamaUygula(ad, fiyat);
             hizliSatir.Controls.Add(hBtn);
         }
 
-        var ozelBtn = Dugme("Ekstra Ekle", Tema.YapayZekaButon, Tema.YapayZeka, Tema.EkleIkonu,
-            () => EkstraHarcamaUygula(_ekstraAciklama.Text, _ekstraTutar.Value), 125);
+        var ozelBtn = Dugme("Ekle", Tema.YapayZekaButon, Tema.YapayZeka, Tema.EkleIkonu,
+            () => EkstraHarcamaUygula(_ekstraAciklama.Text, _ekstraTutar.Value), 96);
         var ekstraSatir = YataySatir(
-            Etiket("Özel Açıklama"), _ekstraAciklama,
-            Etiket("Tutar (TL)"), _ekstraTutar,
+            Etiket("Açıklama"), _ekstraAciklama,
+            Etiket("TL"), _ekstraTutar,
             ozelBtn);
 
         ekstraKart.Controls.AddRange(new Control[] { ekstraSatir, hizliSatir, ekstraUst });
+
+        var ekstraListeKart = Tema.KartOlustur(Tema.Kehribar);
+        ekstraListeKart.Dock = DockStyle.Fill;
+        ekstraListeKart.Padding = new Padding(14, 10, 14, 10);
+
+        var ekstraListeUst = new Panel { Dock = DockStyle.Top, Height = 30, BackColor = Color.Transparent };
+        var ekstraListeBaslik = KartBasligi("Seçili Rezervasyon Ekstraları", Tema.KehribarAcik);
+        ekstraListeBaslik.Dock = DockStyle.Left;
+        var ekstraSilBtn = Dugme("Ekstrayı Sil", Tema.MercanKoyu, Tema.Mercan, Tema.IptalIkonu, SeciliEkstrayiSil, 118);
+        ekstraSilBtn.Height = 28;
+        ekstraSilBtn.Dock = DockStyle.Right;
+        ekstraListeUst.Controls.AddRange(new Control[] { ekstraSilBtn, ekstraListeBaslik });
+        var ekstraTabloKapsayici = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 0), BackColor = Color.Transparent };
+        ekstraTabloKapsayici.Controls.Add(_ekstraTablosu);
+        ekstraListeKart.Controls.AddRange(new Control[] { ekstraTabloKapsayici, ekstraListeUst });
+
+        ekstraAltGrid.Controls.Add(ekstraKart, 0, 0);
+        ekstraAltGrid.Controls.Add(ekstraListeKart, 1, 0);
 
         kok.Controls.AddRange(new Control[]
         {
@@ -808,7 +852,7 @@ public class AnaForm : XtraForm
             Bosluk(DockStyle.Top, 12),
             ustKart,
             Bosluk(DockStyle.Bottom, 12),
-            ekstraKart
+            ekstraAltGrid
         });
         return kok;
     }
@@ -863,25 +907,49 @@ public class AnaForm : XtraForm
 
         var formKart = Tema.KartOlustur(Tema.Zumrut);
         formKart.Dock = DockStyle.Fill;
-        formKart.Padding = new Padding(16, 12, 16, 12);
+        formKart.Padding = new Padding(14, 12, 14, 12);
 
-        var formBaslik = KartBasligi("Misafir Bilgileri (Ekle / Güncelle)", Tema.ZumrutAcik);
-        var satir1 = YataySatir(Etiket("Ad Soyad"), _mAdSoyad, Etiket("E-posta"), _mEposta);
-        satir1.Dock = DockStyle.Top;
-        satir1.Height = 42;
-        var satir2 = YataySatir(Etiket("Telefon"), _mTelefon, Etiket("TC Kimlik"), _mTc);
-        satir2.Dock = DockStyle.Top;
-        satir2.Height = 42;
-        var satir3 = YataySatir(Etiket("Notlar"), _mNotlar);
-        satir3.Dock = DockStyle.Top;
-        satir3.Height = 42;
+        var formBaslik = KartBasligi("Misafir Bilgileri (Ekle / Güncelle / Sil)", Tema.ZumrutAcik);
+        var formGrid = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 132,
+            ColumnCount = 4,
+            RowCount = 3,
+            BackColor = Color.Transparent,
+            Padding = new Padding(0, 6, 0, 0)
+        };
+        formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        formGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        for (var i = 0; i < 3; i++)
+            formGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 40f));
 
-        var btnYeniMisafir = Dugme("Yeni Misafir Ekle", Tema.ZumrutKoyu, Tema.Zumrut, Tema.EkleIkonu, YeniMisafirEkle, 155);
-        var btnMisafirGuncelle = Dugme("Seçiliyi Güncelle", Tema.KehribarKoyu, Tema.Kehribar, Tema.OnayIkonu, SeciliMisafiriGuncelle, 155);
-        var butonSatiri = YataySatir(btnYeniMisafir, btnMisafirGuncelle);
+        foreach (var kutu in new[] { _mAdSoyad, _mEposta, _mTelefon, _mTc, _mNotlar })
+        {
+            kutu.Dock = DockStyle.Fill;
+            kutu.Margin = new Padding(0, 4, 8, 4);
+        }
+        formGrid.Controls.Add(Etiket("Ad Soyad"), 0, 0);
+        formGrid.Controls.Add(_mAdSoyad, 1, 0);
+        formGrid.Controls.Add(Etiket("E-posta"), 2, 0);
+        formGrid.Controls.Add(_mEposta, 3, 0);
+        formGrid.Controls.Add(Etiket("Telefon"), 0, 1);
+        formGrid.Controls.Add(_mTelefon, 1, 1);
+        formGrid.Controls.Add(Etiket("TC Kimlik"), 2, 1);
+        formGrid.Controls.Add(_mTc, 3, 1);
+        formGrid.Controls.Add(Etiket("Notlar"), 0, 2);
+        formGrid.Controls.Add(_mNotlar, 1, 2);
+        formGrid.SetColumnSpan(_mNotlar, 3);
+
+        var btnYeniMisafir = Dugme("Yeni Ekle", Tema.ZumrutKoyu, Tema.Zumrut, Tema.EkleIkonu, YeniMisafirEkle, 118);
+        var btnMisafirGuncelle = Dugme("Güncelle", Tema.KehribarKoyu, Tema.Kehribar, Tema.OnayIkonu, SeciliMisafiriGuncelle, 114);
+        var btnMisafirSil = Dugme("Misafiri Sil", Tema.MercanKoyu, Tema.Mercan, Tema.IptalIkonu, SeciliMisafiriSil, 122);
+        var butonSatiri = YataySatir(btnYeniMisafir, btnMisafirGuncelle, btnMisafirSil);
         butonSatiri.Dock = DockStyle.Fill;
 
-        formKart.Controls.AddRange(new Control[] { butonSatiri, satir3, satir2, satir1, formBaslik });
+        formKart.Controls.AddRange(new Control[] { butonSatiri, formGrid, formBaslik });
 
         altGrid.Controls.Add(gecmisKart, 0, 0);
         altGrid.Controls.Add(formKart, 1, 0);
@@ -1091,6 +1159,9 @@ public class AnaForm : XtraForm
             _adSoyad.Properties.ReadOnly = false;
             _eposta.Properties.ReadOnly = false;
             _telefon.Properties.ReadOnly = false;
+            _adSoyad.Text = "";
+            _eposta.Text = "";
+            _telefon.Text = "";
             return;
         }
         var m = _kayitliMisafirListesi[idx];
@@ -1157,6 +1228,20 @@ public class AnaForm : XtraForm
         _servis.OdaGuncelle(s.Kaynak, _duzenleFiyat.Value, (int)_duzenleKat.Value, _duzenleOzellik.Text);
         TumEkranlariYenile();
         XtraMessageBox.Show(this, $"Oda {s.OdaNo} güncellendi.", "Oda Yönetimi");
+    }
+
+    private void SeciliOdayiSil()
+    {
+        if (_odaYonetimView.GetFocusedRow() is not OdaYonetimSatiri s)
+            throw new InvalidOperationException("Önce silinecek odayı seçin.");
+
+        var cevap = XtraMessageBox.Show(this, $"Oda {s.OdaNo} ({s.Tip}) kalıcı olarak silinsin mi?",
+            "Oda Silme Onayı", MessageBoxButtons.YesNo);
+        if (cevap != DialogResult.Yes) return;
+
+        _servis.OdaSil(s.Kaynak);
+        TumEkranlariYenile();
+        XtraMessageBox.Show(this, $"Oda {s.OdaNo} silindi.", "Oda Yönetimi");
     }
 
     private void YeniOdaEkle()
@@ -1362,10 +1447,26 @@ public class AnaForm : XtraForm
         if (_rezView.GetFocusedRow() is not RezervasyonSatiri s)
         {
             _seciliRezEkstraOzet.Text = "  Rezervasyon seçin  ";
+            _ekstraTablosu.DataSource = new List<EkstraSatiri>();
             return;
         }
         _seciliRezEkstraOzet.Text =
-            $"  Oda {s.OdaNo} ({s.Misafir})  •  {s.Kaynak.Ekstralar.Count} ekstra ({s.Ekstra:N0} TL)  •  Toplam: {s.Tutar:N0} TL  ";
+            $"  Oda {s.OdaNo}  •  {s.Kaynak.Ekstralar.Count} ekstra ({s.Ekstra:N0} TL)  •  Toplam: {s.Tutar:N0} TL  ";
+        _ekstraTablosu.DataSource = s.Kaynak.Ekstralar
+            .OrderByDescending(e => e.Tarih)
+            .Select(e => new EkstraSatiri(e.Aciklama, e.Tutar, e.Tarih, e))
+            .ToList();
+    }
+
+    private void SeciliEkstrayiSil()
+    {
+        if (_rezView.GetFocusedRow() is not RezervasyonSatiri rezSatiri)
+            throw new InvalidOperationException("Önce bir rezervasyon seçin.");
+        if (_ekstraView.GetFocusedRow() is not EkstraSatiri ekstraSatiri)
+            throw new InvalidOperationException("Önce silinecek ekstra harcamayı seçin.");
+
+        _servis.EkstraHarcamaSil(rezSatiri.Kaynak, ekstraSatiri.Kaynak);
+        TumEkranlariYenile();
     }
 
     private void MisafirleriYenile()
@@ -1425,6 +1526,22 @@ public class AnaForm : XtraForm
         _servis.MisafirGuncelle(s.Kaynak, _mAdSoyad.Text, _mEposta.Text, _mTelefon.Text, _mTc.Text, _mNotlar.Text);
         TumEkranlariYenile();
         XtraMessageBox.Show(this, $"Misafir '{s.Kaynak.AdSoyad}' güncellendi.", "Misafirler");
+    }
+
+    private void SeciliMisafiriSil()
+    {
+        if (_misafirView.GetFocusedRow() is not MisafirSatiri s)
+            throw new InvalidOperationException("Önce silinecek misafiri seçin.");
+
+        var cevap = XtraMessageBox.Show(this,
+            $"'{s.AdSoyad}' adlı misafir kalıcı olarak silinsin mi?",
+            "Misafir Silme Onayı", MessageBoxButtons.YesNo);
+        if (cevap != DialogResult.Yes) return;
+
+        _servis.MisafirSil(s.Kaynak);
+        _mAdSoyad.Text = _mEposta.Text = _mTelefon.Text = _mTc.Text = _mNotlar.Text = "";
+        TumEkranlariYenile();
+        XtraMessageBox.Show(this, $"Misafir '{s.AdSoyad}' silindi.", "Misafirler");
     }
 
     private static RezervasyonSatiri RezervasyonSatiriYap(Rezervasyon r) => new(
@@ -1590,6 +1707,17 @@ public class AnaForm : XtraForm
                 e.Appearance.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             }
         };
+        return (tablo, gorunum);
+    }
+
+    private static (GridControl Tablo, GridView Gorunum) EkstraTablosuOlustur()
+    {
+        var (tablo, gorunum) = Tema.KaranlikTabloOlustur(
+            Sutun(nameof(EkstraSatiri.Aciklama), "Harcama"),
+            ParaSutunu(nameof(EkstraSatiri.Tutar), "Tutar"),
+            TarihSutunu(nameof(EkstraSatiri.Tarih), "Tarih"));
+        gorunum.RowHeight = 30;
+        gorunum.ColumnPanelRowHeight = 28;
         return (tablo, gorunum);
     }
 
