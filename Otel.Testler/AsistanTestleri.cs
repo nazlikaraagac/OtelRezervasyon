@@ -34,6 +34,16 @@ public class AsistanTestleri
         Assert.Equal(new AramaOlcutu(new(2026, 12, 31), new(2027, 1, 3), 2, 2000m), olcut);
     }
 
+    [Fact]
+    public async Task CumledenOdaTipiVeTamKapasiteCikarilir()
+    {
+        var olcut = await Asistan("""{"giris":"2026-12-31","cikis":"2027-01-02","kisi":2,"enFazlaGecelik":null,"odaTipi":"Standart","tamKapasite":true}""")
+            .CozumleAsync("2 kişilik standart oda", Bugun);
+
+        Assert.Equal("Standart", olcut.OdaTipi);
+        Assert.True(olcut.TamKapasite);
+    }
+
     [Theory]
     [InlineData("""{"giris":"2026-01-01","cikis":"2026-01-02","kisi":2}""")]
     [InlineData("""{"giris":"2026-12-31","cikis":"2027-01-01","kisi":9}""")]

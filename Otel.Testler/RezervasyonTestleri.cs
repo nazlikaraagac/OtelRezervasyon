@@ -26,6 +26,100 @@ public class RezervasyonTestleri
         Assert.Equal(8000m, new SuitOda(201, 2000m).UcretHesapla(4));
 
     [Fact]
+    public void DeluxeVeAileOda_UzunKonaklamadaIndirimUygular()
+    {
+        Assert.Equal(7600m, new DeluxeOda(103, 2000m).UcretHesapla(4));
+        Assert.Equal(13800m, new AileOdasi(301, 3000m).UcretHesapla(5));
+    }
+
+    [Fact]
+    public void TemizlikteVeyaBakimdaOda_MusaitGosterilmezVeRezerveEdilemez()
+    {
+        var servis = Servis();
+        var oda = servis.Odalar[0];
+        servis.OdaDurumuDegistir(oda, OdaDurumu.Temizlikte);
+
+        Assert.DoesNotContain(oda, servis.MusaitOdalar(Giris, Cikis, 1));
+        Assert.Throws<InvalidOperationException>(() =>
+            servis.RezervasyonYap(oda, YeniMisafir(), Giris, Cikis, new NakitOdeme()));
+    }
+
+    [Fact]
+    public void OdaEkleVeGuncelle_CalisirVeAyniNumarayiReddeder()
+    {
+        var servis = Servis();
+        var yeni = servis.OdaEkle(305, "Deluxe", 2500m, 3, "Balkon, Manzara");
+        Assert.IsType<DeluxeOda>(yeni);
+        Assert.Equal(3, yeni.Kapasite);
+
+        servis.OdaGuncelle(yeni, 2750m, 3, "Balkon, Deniz Manzarası");
+        Assert.Equal(2750m, yeni.GecelikFiyat);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            servis.OdaEkle(305, "Standart", 1500m, 3, ""));
+    }
+
+    [Fact]
+    public void OzetGetir_DolulukVeGeliriDogruHesaplar()
+    {
+        var servis = Servis();
+        var oda = servis.Odalar[0];
+        servis.RezervasyonYap(oda, YeniMisafir(), Giris, Cikis, new NakitOdeme());
+        servis.OdaDurumuDegistir(servis.Odalar[1], OdaDurumu.Bakimda);
+
+        var ozet = servis.OzetGetir(Giris);
+        Assert.Equal(2, ozet.ToplamOda);
+        Assert.Equal(1, ozet.BugunDoluOda);
+        Assert.Equal(1, ozet.BakimdaOda);
+        Assert.Equal(50.0, ozet.DolulukOrani);
+        Assert.Equal(5000m, ozet.ToplamGelir);
+        Assert.Equal(1, ozet.BugunGirisSayisi);
+    }
+
+    [Fact]
+    public void TamKapasiteFiltresi_IkiKisilikteDortKisilikOdayiGostermez()
+    {
+        var servis = Servis();
+        var odalar = servis.MusaitOdalar(Giris, Cikis, 2, tamKapasite: true);
+
+        var oda = Assert.Single(odalar);
+        Assert.Equal(2, oda.Kapasite);
+        Assert.IsType<StandartOda>(oda);
+    }
+
+    [Fact]
+    public void CheckInOutVeEkstraHarcama_OdayiTemizligeAlirVeTutariGunceller()
+    {
+        var servis = Servis();
+        var oda = servis.Odalar[0];
+        var rez = servis.RezervasyonYap(oda, YeniMisafir(), Giris, Cikis, new NakitOdeme());
+
+        servis.CheckInYap(rez);
+        Assert.Equal(RezervasyonDurumu.GirisYapildi, rez.Durum);
+
+        servis.EkstraHarcamaEkle(rez, "Kahvaltı", 350m);
+        servis.EkstraHarcamaEkle(rez, "Spa", 900m);
+        Assert.Equal(1250m, rez.EkstraToplam);
+        Assert.Equal(6250m, rez.Tutar);
+
+        servis.CheckOutYap(rez);
+        Assert.Equal(RezervasyonDurumu.CikisYapildi, rez.Durum);
+        Assert.Equal(OdaDurumu.Temizlikte, oda.Durum);
+    }
+
+    [Fact]
+    public void MisafirYonetimi_EkleGuncelleVeGecmisCalisir()
+    {
+        var servis = Servis();
+        var misafir = servis.MisafirEkle("Ali Yılmaz", "ali@example.com", "05551112233", "12345678901", "VIP");
+        servis.RezervasyonYap(servis.Odalar[0], misafir, Giris, Cikis, new NakitOdeme());
+
+        servis.MisafirGuncelle(misafir, "Ali Yılmaz", "ali@example.com", "05559998877", "12345678901", "Deniz manzarası sever");
+        Assert.Equal("05559998877", misafir.Telefon);
+        Assert.Single(servis.MisafirGecmisi(misafir));
+    }
+
+    [Fact]
     public void CakisanRezervasyon_Reddedilir()
     {
         var servis = Servis();

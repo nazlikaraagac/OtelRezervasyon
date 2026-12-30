@@ -14,8 +14,8 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.LoadApplicationSettings();
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
-        WindowsFormsSettings.SetAccentColor(Color.FromArgb(13, 148, 136));
-        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        WindowsFormsSettings.SetAccentColor(Color.FromArgb(20, 184, 166));
+        UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.WXI.Darkness);
 
         var dosya = Path.Combine(AppContext.BaseDirectory, "otel.db");
         using var depo = new SqliteDeposu(dosya);
