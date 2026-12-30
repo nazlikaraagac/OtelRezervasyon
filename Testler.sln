@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Otel.Core", "Otel.Core\Otel.Core.csproj", "{64FDAA5A-9E9A-449B-8DBE-2973C504F7AC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Otel.Data", "Otel.Data\Otel.Data.csproj", "{2EFF1B50-4115-4265-80A9-11371669304D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Otel.Testler", "Otel.Testler\Otel.Testler.csproj", "{E2FB346F-A664-46F1-9F79-3E95EC1EA213}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{64FDAA5A-9E9A-449B-8DBE-2973C504F7AC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{64FDAA5A-9E9A-449B-8DBE-2973C504F7AC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{64FDAA5A-9E9A-449B-8DBE-2973C504F7AC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{64FDAA5A-9E9A-449B-8DBE-2973C504F7AC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2EFF1B50-4115-4265-80A9-11371669304D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2EFF1B50-4115-4265-80A9-11371669304D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2EFF1B50-4115-4265-80A9-11371669304D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2EFF1B50-4115-4265-80A9-11371669304D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E2FB346F-A664-46F1-9F79-3E95EC1EA213}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E2FB346F-A664-46F1-9F79-3E95EC1EA213}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E2FB346F-A664-46F1-9F79-3E95EC1EA213}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E2FB346F-A664-46F1-9F79-3E95EC1EA213}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
