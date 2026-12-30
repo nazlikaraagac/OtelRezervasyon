@@ -13,6 +13,8 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.LoadApplicationSettings();
+        WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.5f);
+        WindowsFormsSettings.SetAccentColor(Color.FromArgb(13, 148, 136));
         UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
 
         var dosya = Path.Combine(AppContext.BaseDirectory, "otel.db");
