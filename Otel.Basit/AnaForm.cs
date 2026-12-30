@@ -1,3 +1,11 @@
+using DevExpress.Utils;
+using DevExpress.Utils.Layout;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Columns;
+using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraTab;
 using Otel.Core;
 
 namespace Otel.Basit;
@@ -6,19 +14,21 @@ namespace Otel.Basit;
 public record OdaSatiri(int OdaNo, string Tip, int Kapasite, decimal GecelikFiyat, decimal ToplamTutar, Oda Kaynak);
 public record RezervasyonSatiri(int OdaNo, string Misafir, DateTime Giris, DateTime Cikis, decimal Tutar, string Durum, Rezervasyon Kaynak);
 
-public class AnaForm : Form
+public class AnaForm : XtraForm
 {
     private readonly RezervasyonServisi _servis;
 
-    private readonly DateTimePicker _giris = new() { Width = 120, Format = DateTimePickerFormat.Short };
-    private readonly DateTimePicker _cikis = new() { Width = 120, Format = DateTimePickerFormat.Short };
-    private readonly NumericUpDown _kisi = new() { Width = 60 };
-    private readonly TextBox _adSoyad = new() { Width = 180 };
-    private readonly TextBox _eposta = new() { Width = 200 };
-    private readonly ComboBox _odeme = new() { Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly DataGridView _odaTablosu = TabloOlustur();
-    private readonly DataGridView _rezTablosu = TabloOlustur();
-    private readonly TextBox _cumle = new() { Width = 520, PlaceholderText = "Örn: yarından itibaren 3 gece, 2 kişi, geceliği 2000 TL altı" };
+    private readonly DateEdit _giris = TarihKutusuOlustur();
+    private readonly DateEdit _cikis = TarihKutusuOlustur();
+    private readonly SpinEdit _kisi = new() { Width = 65 };
+    private readonly TextEdit _adSoyad = new() { Width = 180 };
+    private readonly TextEdit _eposta = new() { Width = 200 };
+    private readonly ComboBoxEdit _odeme = new() { Width = 100 };
+    private readonly GridControl _odaTablosu;
+    private readonly GridView _odaView;
+    private readonly GridControl _rezTablosu;
+    private readonly GridView _rezView;
+    private readonly TextEdit _cumle = new() { Width = 520 };
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     // Listedeki odalar hangi tarihler için arandıysa rezervasyon da o tarihlere yapılır.
@@ -29,24 +39,43 @@ public class AnaForm : Form
     {
         _servis = servis;
         Text = "Otel Rezervasyon Sistemi";
-        ClientSize = new Size(1000, 600);
+        ClientSize = new Size(1040, 620);
         StartPosition = FormStartPosition.CenterScreen;
 
-        Bicimlendir(_odaTablosu, "GecelikFiyat", "ToplamTutar");
-        Bicimlendir(_rezTablosu, "Tutar");
+        (_odaTablosu, _odaView) = TabloOlustur(
+            Sutun(nameof(OdaSatiri.OdaNo), "Oda No"),
+            Sutun(nameof(OdaSatiri.Tip), "Tip"),
+            Sutun(nameof(OdaSatiri.Kapasite), "Kapasite"),
+            ParaSutunu(nameof(OdaSatiri.GecelikFiyat), "Gecelik Fiyat"),
+            ParaSutunu(nameof(OdaSatiri.ToplamTutar), "Toplam Tutar"));
 
-        _giris.Value = DateTime.Today.AddDays(1);
-        _cikis.Value = DateTime.Today.AddDays(3);
-        _kisi.Minimum = 1;
-        _kisi.Maximum = 4;
+        (_rezTablosu, _rezView) = TabloOlustur(
+            Sutun(nameof(RezervasyonSatiri.OdaNo), "Oda No"),
+            Sutun(nameof(RezervasyonSatiri.Misafir), "Misafir"),
+            TarihSutunu(nameof(RezervasyonSatiri.Giris), "Giriş"),
+            TarihSutunu(nameof(RezervasyonSatiri.Cikis), "Çıkış"),
+            ParaSutunu(nameof(RezervasyonSatiri.Tutar), "Tutar"),
+            Sutun(nameof(RezervasyonSatiri.Durum), "Durum"));
+
+        _giris.DateTime = DateTime.Today.AddDays(1);
+        _cikis.DateTime = DateTime.Today.AddDays(3);
+        _kisi.Properties.MinValue = 1;
+        _kisi.Properties.MaxValue = 4;
+        _kisi.Properties.IsFloatValue = false;
+        _kisi.Properties.AllowNullInput = DefaultBoolean.False;
         _kisi.Value = 2;
-        _odeme.Items.AddRange(new object[] { "Nakit", "Kart" });
+
+        _odeme.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        _odeme.Properties.Items.AddRange(new object[] { "Nakit", "Kart" });
         _odeme.SelectedIndex = 0;
+
+        _cumle.Properties.NullValuePrompt = "Örn: yarından itibaren 3 gece, 2 kişi, geceliği 2000 TL altı";
+        _cumle.Properties.NullValuePromptShowForEmptyValue = true;
 
         var aramaCubugu = Cubuk(DockStyle.Top,
             Etiket("Giriş"), _giris, Etiket("Çıkış"), _cikis, Etiket("Kişi"), _kisi,
             Dugme("Oda ara", () => OdaAra()));
-        var sorDugmesi = new Button { Text = "Asistana sor", AutoSize = true };
+        var sorDugmesi = new SimpleButton { Text = "Asistana sor", AutoSize = true };
         sorDugmesi.Click += async (_, _) => await AsistanaSor(sorDugmesi);
         var asistanCubugu = Cubuk(DockStyle.Top, Etiket("Asistan"), _cumle, sorDugmesi);
         var kayitCubugu = Cubuk(DockStyle.Bottom,
@@ -54,9 +83,9 @@ public class AnaForm : Form
             Dugme("Rezerve et", RezerveEt));
         var iptalCubugu = Cubuk(DockStyle.Bottom, Dugme("Seçili rezervasyonu iptal et", IptalEt));
 
-        var sekmeler = new TabControl { Dock = DockStyle.Fill };
-        var aramaSekmesi = new TabPage("Oda ara");
-        var rezSekmesi = new TabPage("Rezervasyonlar");
+        var sekmeler = new XtraTabControl { Dock = DockStyle.Fill };
+        var aramaSekmesi = new XtraTabPage { Text = "Oda ara" };
+        var rezSekmesi = new XtraTabPage { Text = "Rezervasyonlar" };
         sekmeler.TabPages.AddRange(new[] { aramaSekmesi, rezSekmesi });
         // Fill olan kontrol önce eklenmeli.
         aramaSekmesi.Controls.AddRange(new Control[] { _odaTablosu, aramaCubugu, asistanCubugu, kayitCubugu });
@@ -66,7 +95,7 @@ public class AnaForm : Form
         Load += (_, _) => { OdaAra(); RezervasyonlariYenile(); };
     }
 
-    private async Task AsistanaSor(Button dugme)
+    private async Task AsistanaSor(SimpleButton dugme)
     {
         dugme.Enabled = false;
         try
@@ -80,16 +109,16 @@ public class AnaForm : Form
             var olcut = await new GeminiAsistani(_http, anahtar.Trim())
                 .CozumleAsync(_cumle.Text, DateOnly.FromDateTime(DateTime.Today));
 
-            _giris.Value = olcut.Giris.ToDateTime(TimeOnly.MinValue);
-            _cikis.Value = olcut.Cikis.ToDateTime(TimeOnly.MinValue);
+            _giris.DateTime = olcut.Giris.ToDateTime(TimeOnly.MinValue);
+            _cikis.DateTime = olcut.Cikis.ToDateTime(TimeOnly.MinValue);
             _kisi.Value = olcut.KisiSayisi;
             OdaAra(olcut.EnFazlaGecelik);
-            if (_odaTablosu.RowCount == 0)
-                MessageBox.Show(this, "Bu ölçütlere uygun boş oda yok.", "Asistan");
+            if (_odaView.DataRowCount == 0)
+                XtraMessageBox.Show(this, "Bu ölçütlere uygun boş oda yok.", "Asistan");
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            MessageBox.Show(this, ex.Message, "Uyarı");
+            XtraMessageBox.Show(this, ex.Message, "Uyarı");
         }
         finally
         {
@@ -99,8 +128,8 @@ public class AnaForm : Form
 
     private void OdaAra(decimal? enFazlaGecelik = null)
     {
-        var giris = DateOnly.FromDateTime(_giris.Value);
-        var cikis = DateOnly.FromDateTime(_cikis.Value);
+        var giris = DateOnly.FromDateTime(_giris.DateTime);
+        var cikis = DateOnly.FromDateTime(_cikis.DateTime);
         if (giris < DateOnly.FromDateTime(DateTime.Today))
             throw new ArgumentException("Giriş tarihi geçmişte olamaz.");
 
@@ -116,14 +145,14 @@ public class AnaForm : Form
 
     private void RezerveEt()
     {
-        if (_odaTablosu.CurrentRow?.DataBoundItem is not OdaSatiri satir)
+        if (_odaView.GetFocusedRow() is not OdaSatiri satir)
             throw new InvalidOperationException("Önce listeden bir oda seçin.");
 
         var misafir = new Misafir(_adSoyad.Text, _eposta.Text);
         IOdemeYontemi odeme = _odeme.Text == "Kart" ? new SahteKartOdeme(50000m) : new NakitOdeme();
         var rez = _servis.RezervasyonYap(satir.Kaynak, misafir, _arananGiris, _arananCikis, odeme);
 
-        MessageBox.Show(this, $"Oda {rez.Oda.Numara} ayrıldı. Tutar: {rez.Tutar:N0} TL", "Rezervasyon");
+        XtraMessageBox.Show(this, $"Oda {rez.Oda.Numara} ayrıldı. Tutar: {rez.Tutar:N0} TL", "Rezervasyon");
         _adSoyad.Text = "";
         _eposta.Text = "";
         OdaAra();
@@ -132,10 +161,10 @@ public class AnaForm : Form
 
     private void IptalEt()
     {
-        if (_rezTablosu.CurrentRow?.DataBoundItem is not RezervasyonSatiri satir || satir.Kaynak.IptalEdildi)
+        if (_rezView.GetFocusedRow() is not RezervasyonSatiri satir || satir.Kaynak.IptalEdildi)
             throw new InvalidOperationException("İptal edilecek aktif bir rezervasyon seçin.");
 
-        var cevap = MessageBox.Show(this, $"Oda {satir.OdaNo} rezervasyonu iptal edilsin mi?",
+        var cevap = XtraMessageBox.Show(this, $"Oda {satir.OdaNo} rezervasyonu iptal edilsin mi?",
                                         "İptal", MessageBoxButtons.YesNo);
         if (cevap != DialogResult.Yes) return;
 
@@ -154,50 +183,99 @@ public class AnaForm : Form
             .ToList();
     }
 
-    private static DataGridView TabloOlustur() => new()
+    private static DateEdit TarihKutusuOlustur()
     {
-        Dock = DockStyle.Fill,
-        ReadOnly = true,
-        AllowUserToAddRows = false,
-        AllowUserToDeleteRows = false,
-        MultiSelect = false,
-        SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-        AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-        RowHeadersVisible = false
-    };
-
-    // Sütunlar veri bağlandıktan sonra oluştuğu için biçim bu olayda verilir.
-    private static void Bicimlendir(DataGridView tablo, params string[] paraSutunlari)
-    {
-        tablo.DataBindingComplete += (_, _) =>
-        {
-            if (tablo.Columns["Kaynak"] is { } kaynak) kaynak.Visible = false;
-            foreach (var ad in paraSutunlari)
-                if (tablo.Columns[ad] is { } sutun)
-                    sutun.DefaultCellStyle.Format = "#,##0 'TL'";
-        };
+        var tarih = new DateEdit { Width = 120 };
+        tarih.Properties.DisplayFormat.FormatType = FormatType.DateTime;
+        tarih.Properties.DisplayFormat.FormatString = "d";
+        tarih.Properties.EditMask = "d";
+        tarih.Properties.AllowNullInput = DefaultBoolean.False;
+        return tarih;
     }
 
-    private static FlowLayoutPanel Cubuk(DockStyle yer, params Control[] kontroller)
+    private static (GridControl Tablo, GridView Gorunum) TabloOlustur(params GridColumn[] sutunlar)
     {
-        var panel = new FlowLayoutPanel { Dock = yer, AutoSize = true, Padding = new Padding(8) };
-        panel.Controls.AddRange(kontroller);
+        var tablo = new GridControl { Dock = DockStyle.Fill };
+        var gorunum = new GridView(tablo)
+        {
+            FocusRectStyle = DrawFocusRectStyle.RowFullFocus
+        };
+        gorunum.OptionsBehavior.Editable = false;
+        gorunum.OptionsBehavior.ReadOnly = true;
+        gorunum.OptionsSelection.MultiSelect = false;
+        gorunum.OptionsSelection.EnableAppearanceFocusedCell = false;
+        gorunum.OptionsView.ShowGroupPanel = false;
+        gorunum.OptionsView.ShowIndicator = false;
+        gorunum.OptionsView.ColumnAutoWidth = true;
+
+        for (var i = 0; i < sutunlar.Length; i++)
+            sutunlar[i].VisibleIndex = i;
+        gorunum.Columns.AddRange(sutunlar);
+
+        tablo.MainView = gorunum;
+        tablo.ViewCollection.Add(gorunum);
+        return (tablo, gorunum);
+    }
+
+    private static GridColumn Sutun(string alan, string baslik) => new()
+    {
+        FieldName = alan,
+        Caption = baslik,
+        Visible = true
+    };
+
+    private static GridColumn ParaSutunu(string alan, string baslik)
+    {
+        var sutun = Sutun(alan, baslik);
+        sutun.DisplayFormat.FormatType = FormatType.Numeric;
+        sutun.DisplayFormat.FormatString = "#,##0 'TL'";
+        return sutun;
+    }
+
+    private static GridColumn TarihSutunu(string alan, string baslik)
+    {
+        var sutun = Sutun(alan, baslik);
+        sutun.DisplayFormat.FormatType = FormatType.DateTime;
+        sutun.DisplayFormat.FormatString = "d";
+        return sutun;
+    }
+
+    private static StackPanel Cubuk(DockStyle yer, params Control[] kontroller)
+    {
+        var panel = new StackPanel
+        {
+            Dock = yer,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            LayoutDirection = StackPanelLayoutDirection.LeftToRight,
+            BorderStyle = BorderStyles.NoBorder,
+            Padding = new Padding(8)
+        };
+        foreach (var kontrol in kontroller)
+        {
+            if (kontrol is not LabelControl)
+                kontrol.Margin = new Padding(0, 0, 8, 0);
+            panel.Controls.Add(kontrol);
+        }
         return panel;
     }
 
-    private static Label Etiket(string metin) =>
-        new() { Text = metin, AutoSize = true, Margin = new Padding(8, 6, 3, 0) };
+    private static LabelControl Etiket(string metin) => new()
+    {
+        Text = metin,
+        Margin = new Padding(4, 0, 6, 0)
+    };
 
     // Kullanıcı hataları tek yerde yakalanıp mesaj olarak gösterilir.
-    private Button Dugme(string metin, Action islem)
+    private SimpleButton Dugme(string metin, Action islem)
     {
-        var dugme = new Button { Text = metin, AutoSize = true };
+        var dugme = new SimpleButton { Text = metin, AutoSize = true };
         dugme.Click += (_, _) =>
         {
             try { islem(); }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
-                MessageBox.Show(this, ex.Message, "Uyarı");
+                XtraMessageBox.Show(this, ex.Message, "Uyarı");
             }
         };
         return dugme;

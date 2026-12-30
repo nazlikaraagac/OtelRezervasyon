@@ -1,4 +1,6 @@
 using System.IO;
+using DevExpress.LookAndFeel;
+using DevExpress.XtraEditors;
 using Otel.Core;
 using Otel.Data;
 
@@ -10,6 +12,8 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
+        WindowsFormsSettings.LoadApplicationSettings();
+        UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
 
         var dosya = Path.Combine(AppContext.BaseDirectory, "otel.db");
         using var depo = new SqliteDeposu(dosya);

@@ -7,6 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="DevExpress.Win" Version="26.2.3" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Otel.Core\Otel.Core.csproj" />
     <ProjectReference Include="..\Otel.Data\Otel.Data.csproj" />
   </ItemGroup>
